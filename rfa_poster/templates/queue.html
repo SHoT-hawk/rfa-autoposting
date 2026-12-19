@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Очередь · РФА автопостинг{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <div class="row gap">
+    <h2 style="margin:0">📋 Очередь черновиков</h2>
+    {% if ready_count %}
+      <span class="tag tag-ready">{{ ready_count }} готово</span>
+    {% endif %}
+  </div>
+</div>
+
+{% if drafts %}
+  {% for d in drafts %}
+  <div class="card">
+    <div class="row">
+      <strong>
+        <a href="{{ url_for('view_draft', draft_id=d.id) }}">
+          {% if d.game_series %}[{{ d.game_series }}]{% endif %}
+          {{ d.text[:80] or '(пусто)' }}…
+        </a>
+      </strong>
+      <span class="tag tag-{{ d.status|lower }}">{{ d.status }}</span>
+    </div>
+    <div class="meta" style="margin-top:6px">
+      {% if d.rubric %}{{ d.rubric }} · {% endif %}
+      {{ d.created_at[:16]|replace('T', ' ') }}
+      {% if d.source == 'lf_bot' %}· 🤖 Льф{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="panel" style="text-align:center; color:var(--muted)">
+    Черновиков пока нет. Предложите темы ниже или попросите Льфа: «Льф, сделай пост».
+  </div>
+{% endif %}
+
+<!-- Темы -->
+<div class="panel" style="margin-top:32px">
+  <div class="row gap">
+    <h2 style="margin:0">💡 Предложенные темы</h2>
+    <form method="post" action="{{ url_for('suggest') }}" style="margin:0">
+      <button type="submit" class="btn btn-primary btn-sm">🔍 Искать темы в чате</button>
+    </form>
+  </div>
+  <p class="meta" style="margin-top:4px">AI проанализирует последние обсуждения в группе и предложит темы для постов.</p>
+</div>
+
+{% if topics %}
+  {% for t in topics %}
+  <div class="card">
+    <div class="row">
+      <strong>{{ t.title }}</strong>
+      <span class="tag tag-new">новая</span>
+    </div>
+    <div class="meta" style="margin:4px 0">
+      {% if t.game_series %}🎯 {{ t.game_series }}{% endif %}
+      {% if t.suggested_rubric %} · {{ t.suggested_rubric }}{% endif %}
+    </div>
+    <div class="row" style="margin-top:8px">
+      <form method="post" action="{{ url_for('generate', topic_id=t.id) }}">
+        <button type="submit" class="btn btn-primary btn-sm">✏️ Сгенерировать пост</button>
+      </form>
+      <form method="post" action="{{ url_for('approve_topic', topic_id=t.id) }}">
+        <button type="submit" class="btn btn-sm">✓ Одобрить</button>
+      </form>
+      <form method="post" action="{{ url_for('decline_topic', topic_id=t.id) }}">
+        <button type="submit" class="btn btn-danger btn-sm">✕ Отклонить</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="panel" style="text-align:center; color:var(--muted)">
+    Тем для генерации нет. Нажмите «Искать темы в чате», чтобы AI предложил идеи.
+  </div>
+{% endif %}
+
+{% endblock %}

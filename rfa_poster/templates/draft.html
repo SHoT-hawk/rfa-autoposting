@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Черновик · РФА автопостинг{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <div class="row gap" style="margin-bottom:12px">
+    <a href="{{ url_for('queue') }}" class="btn btn-sm">← Назад</a>
+    <span class="tag tag-{{ draft.status|lower }}">{{ draft.status }}</span>
+    {% if draft.source == 'lf_bot' %}<span class="meta">🤖 от Льфа</span>{% endif %}
+  </div>
+
+  <div class="meta">
+    {% if draft.game_series %}🎯 {{ draft.game_series }}{% endif %}
+    {% if draft.rubric %} · {{ draft.rubric }}{% endif %}
+    · {{ draft.created_at[:16]|replace('T', ' ') }}
+    {% if draft.ready_at %} → готов {{ draft.ready_at[:16]|replace('T', ' ') }}{% endif %}
+    {% if draft.done_at %} → опубликован {{ draft.done_at[:16]|replace('T', ' ') }}{% endif %}
+  </div>
+
+  {% if topic %}
+  <div class="meta" style="margin-top:4px">Тема: {{ topic.title }}</div>
+  {% endif %}
+</div>
+
+{% if draft.status == 'DRAFT' %}
+<!-- Режим редактирования -->
+<div class="panel">
+  <h2>✏️ Редактирование</h2>
+  <form method="post" action="{{ url_for('edit_draft', draft_id=draft.id) }}">
+    <textarea name="text" style="min-height:300px">{{ draft.text }}</textarea>
+    <div class="row" style="margin-top:12px">
+      <button type="submit" class="btn btn-primary">💾 Сохранить правку</button>
+    </div>
+  </form>
+</div>
+{% else %}
+<!-- Режим просмотра -->
+<div class="panel">
+  <div class="row gap">
+    <h2 style="margin:0">📄 Текст поста</h2>
+    <button class="btn btn-sm" data-copy="draft-text" onclick="copyText('draft-text')">📋 Копировать</button>
+  </div>
+  <div class="draft-text" id="draft-text">{{ draft.text }}</div>
+</div>
+
+<div class="panel">
+  <h2>📤 Публикация</h2>
+  <p class="meta" style="margin-bottom:12px">
+    Скопируйте текст и вставьте в VK-группу вручную.
+    Автопостинг в VK невозможен — только копирование.
+  </p>
+  <form method="post" action="{{ url_for('mark_done', draft_id=draft.id) }}">
+    <div class="row gap">
+      <input type="text" name="vk_link" placeholder="Ссылка на пост VK (необязательно)" style="flex:1;margin:0">
+      <button type="submit" class="btn btn-success">✅ Опубликовано</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if draft.status == 'DRAFT' %}
+<div class="panel">
+  <div class="row gap">
+    <form method="post" action="{{ url_for('approve_draft', draft_id=draft.id) }}">
+      <button type="submit" class="btn btn-primary">✅ Готово к публикации</button>
+    </form>
+    <span class="meta">Черновик уйдёт в очередь готовых. Льф напомнит о нём.</span>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
